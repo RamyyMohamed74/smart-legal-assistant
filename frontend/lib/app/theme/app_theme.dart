@@ -2,25 +2,33 @@
 import 'package:flutter/material.dart';
 
 class AppTheme {
-  // Prevent creating instances of this utility class.
   AppTheme._();
 
-  // Shared application colors.
-  static const Color primaryColor = Color(0xFF1E3A5F);
-  static const Color secondaryColor = Color(0xFF3B82F6);
-  static const Color backgroundColor = Color(0xFFF8FAFC);
-  static const Color textColor = Color(0xFF1F2937);
+  // Midnight & Gold color palette
+  static const Color primaryColor = Color(0xFF171C2C);
+  static const Color secondaryColor = Color(0xFFC8A96B);
+  static const Color backgroundColor = Color(0xFFF7F5F0);
+  static const Color textColor = Color(0xFF252838);
 
-  // Light theme used throughout the application.
+  static const Color surfaceColor = Colors.white;
+  static const Color borderColor = Color(0xFFE5E0D7);
+
   static ThemeData get lightTheme {
+    final colorScheme = ColorScheme.fromSeed(
+      seedColor: primaryColor,
+      brightness: Brightness.light,
+    ).copyWith(
+      primary: primaryColor,
+      onPrimary: Colors.white,
+      secondary: secondaryColor,
+      onSecondary: primaryColor,
+      surface: surfaceColor,
+      onSurface: textColor,
+    );
+
     return ThemeData(
       useMaterial3: true,
-
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: primaryColor,
-        brightness: Brightness.light,
-      ),
-
+      colorScheme: colorScheme,
       scaffoldBackgroundColor: backgroundColor,
 
       appBarTheme: const AppBarThemeData(
@@ -33,6 +41,11 @@ class AppTheme {
       textTheme: const TextTheme(
         headlineLarge: TextStyle(
           fontSize: 28,
+          fontWeight: FontWeight.bold,
+          color: textColor,
+        ),
+        headlineMedium: TextStyle(
+          fontSize: 24,
           fontWeight: FontWeight.bold,
           color: textColor,
         ),
@@ -55,6 +68,24 @@ class AppTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: primaryColor,
           foregroundColor: Colors.white,
+          disabledBackgroundColor: borderColor,
+          disabledForegroundColor: textColor,
+          minimumSize: const Size(0, 50),
+          padding: const EdgeInsets.symmetric(
+            horizontal: 24,
+            vertical: 14,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      ),
+
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: primaryColor,
+          side: const BorderSide(color: borderColor),
+          minimumSize: const Size(0, 50),
           padding: const EdgeInsets.symmetric(
             horizontal: 24,
             vertical: 14,
@@ -66,8 +97,22 @@ class AppTheme {
       ),
 
       inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: surfaceColor,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: borderColor),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: borderColor),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(
+            color: secondaryColor,
+            width: 2,
+          ),
         ),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,

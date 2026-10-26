@@ -1,6 +1,8 @@
 
 import 'package:flutter/material.dart';
+
 import 'app/theme/app_theme.dart';
+import 'app/routing/app_routes.dart';
 
 class SmartLegalAssistantApp extends StatelessWidget {
   const SmartLegalAssistantApp({super.key});
@@ -11,21 +13,14 @@ class SmartLegalAssistantApp extends StatelessWidget {
       title: 'Smart Legal Assistant',
       debugShowCheckedModeBanner: false,
 
-      // Shared theme for the entire application.
+      // Shared Midnight & Gold theme
       theme: AppTheme.lightTheme,
 
-      home: Scaffold(
-        appBar: AppBar(
-          title: const Text('Smart Legal Assistant'),
-        ),
-        body: const Center(
-          child: Text(
-            'Welcome to Smart Legal Assistant',
-            style: TextStyle(fontSize: 22),
-            textAlign: TextAlign.center,
-          ),
-        ),
-      ),
+      // Starting route
+      initialRoute: AppRoutes.home,
+
+      // Available application routes
+      routes: AppRoutes.routes,
     );
   }
 }
