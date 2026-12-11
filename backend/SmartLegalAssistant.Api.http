@@ -1,0 +1,6 @@
+@SmartLegalAssistant.Api_HostAddress = http://localhost:5003
+
+GET {{SmartLegalAssistant.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
