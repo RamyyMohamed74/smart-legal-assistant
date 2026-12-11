@@ -1,4 +1,4 @@
-
+using SmartLegalAssistant.Api.Middleware;
 var builder = WebApplication.CreateBuilder(args);
 
 // Register services
@@ -25,6 +25,7 @@ builder.Services.AddCors(options =>
 
 
 var app = builder.Build();
+app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 // Configure Swagger
 if (app.Environment.IsDevelopment())
