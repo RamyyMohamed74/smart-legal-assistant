@@ -34,7 +34,7 @@ void main() {
     expect(find.byType(ChatPage), findsOneWidget);
 
     expect(
-      find.text('Your AI chat workspace will appear here.'),
+      find.text('Statement of Claim Assistant'),
       findsOneWidget,
     );
   });
