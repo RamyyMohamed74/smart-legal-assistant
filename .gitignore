@@ -43,3 +43,9 @@ appsettings.Development.json
 # Temporary files
 *.tmp
 *.log
+
+# Local database and uploaded files
+app.db
+app.db-shm
+app.db-wal
+backend/Storage/

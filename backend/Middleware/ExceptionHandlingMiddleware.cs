@@ -1,4 +1,5 @@
 
+
 using System.Net;
 using System.Text.Json;
 
@@ -27,6 +28,12 @@ namespace SmartLegalAssistant.Api.Middleware
             {
                 _logger.LogError(ex, "An unexpected error occurred.");
 
+                if (context.Response.HasStarted)
+                {
+                    throw;
+                }
+
+                context.Response.Clear();
                 context.Response.StatusCode =
                     (int)HttpStatusCode.InternalServerError;
 
@@ -38,9 +45,8 @@ namespace SmartLegalAssistant.Api.Middleware
                     message = "An unexpected error occurred. Please try again later."
                 };
 
-                var json = JsonSerializer.Serialize(response);
-
-                await context.Response.WriteAsync(json);
+                await context.Response.WriteAsync(
+                    JsonSerializer.Serialize(response));
             }
         }
     }
