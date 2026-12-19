@@ -43,8 +43,20 @@ class AIResponse(BaseModel):
         "ready_for_review",
         "draft_generated"
     ]
+
     case_details: CaseDetails
-    missing_information: list[str] = Field(default_factory=list)
-    follow_up_questions: list[str] = Field(default_factory=list)
+
+    missing_information: list[str] = Field(
+        default_factory=list
+    )
+
+    optional_information: list[str] = Field(
+        default_factory=list
+    )
+
+    follow_up_questions: list[str] = Field(
+        default_factory=list
+    )
+
     message: str
     draft: str | None = None
