@@ -34,7 +34,7 @@ void main() {
     expect(find.byType(ChatPage), findsOneWidget);
 
     expect(
-      find.text('Statement of Claim Assistant'),
+      find.text('مساعد صياغة صحيفة الدعوى'),
       findsOneWidget,
     );
   });

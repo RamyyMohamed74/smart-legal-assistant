@@ -9,14 +9,16 @@ import '../widgets/chat_input_bar.dart';
 import '../widgets/chat_loading_bubble.dart';
 import '../widgets/chat_message_bubble.dart';
 
-/// AI-powered Statement of Claim chat screen.
+/// AI-powered Statement of Claim chat screen with Arabic RTL and English LTR support.
 class ChatPage extends StatefulWidget {
   const ChatPage({
     super.key,
     this.repository,
+    this.initialIsArabic = true,
   });
 
   final ChatRepository? repository;
+  final bool initialIsArabic;
 
   @override
   State<ChatPage> createState() => _ChatPageState();
@@ -28,6 +30,7 @@ class _ChatPageState extends State<ChatPage> {
   final ScrollController _scrollController = ScrollController();
 
   final List<ChatMessage> _messages = [];
+  late bool _isArabic = widget.initialIsArabic;
   String? _conversationId;
   bool _isLoading = false;
   String? _errorMessage;
@@ -124,7 +127,9 @@ class _ChatPageState extends State<ChatPage> {
       if (!mounted) return;
       setState(() {
         _isLoading = false;
-        _errorMessage = 'Something went wrong while contacting the assistant.';
+        _errorMessage = _isArabic
+            ? 'حدث خطأ أثناء الاتصال بالمساعد القانوني.'
+            : 'Something went wrong while contacting the assistant.';
         _failedMessageText = messageText;
       });
     }
@@ -140,19 +145,34 @@ class _ChatPageState extends State<ChatPage> {
     });
   }
 
+  void _toggleLanguage() {
+    setState(() {
+      _isArabic = !_isArabic;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final itemCount = _messages.length + (_isLoading ? 1 : 0);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('AI Legal Assistant'),
+        title: Text(
+          _isArabic ? 'المساعد القانوني الذكي' : 'AI Legal Assistant',
+        ),
         actions: [
+          TextButton(
+            onPressed: _toggleLanguage,
+            style: TextButton.styleFrom(
+              foregroundColor: AppTheme.secondaryColor,
+            ),
+            child: Text(_isArabic ? 'EN' : 'عربي'),
+          ),
           if (_messages.isNotEmpty)
             IconButton(
               onPressed: _isLoading ? null : _resetChat,
               icon: const Icon(Icons.refresh_rounded),
-              tooltip: 'New conversation',
+              tooltip: _isArabic ? 'محادثة جديدة' : 'New conversation',
             ),
         ],
       ),
@@ -160,7 +180,10 @@ class _ChatPageState extends State<ChatPage> {
         children: [
           Expanded(
             child: _messages.isEmpty && !_isLoading
-                ? ChatEmptyState(onPromptSelected: _sendMessage)
+                ? ChatEmptyState(
+                    onPromptSelected: _sendMessage,
+                    isArabic: _isArabic,
+                  )
                 : Center(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 760),
@@ -173,7 +196,7 @@ class _ChatPageState extends State<ChatPage> {
                         itemCount: itemCount,
                         itemBuilder: (context, index) {
                           if (_isLoading && index == _messages.length) {
-                            return const ChatLoadingBubble();
+                            return ChatLoadingBubble(isArabic: _isArabic);
                           }
                           return ChatMessageBubble(message: _messages[index]);
                         },
@@ -187,6 +210,7 @@ class _ChatPageState extends State<ChatPage> {
                 constraints: const BoxConstraints(maxWidth: 760),
                 child: ChatErrorBanner(
                   message: _errorMessage!,
+                  isArabic: _isArabic,
                   onRetry: _retryFailedMessage,
                   onDismiss: () {
                     setState(() {
@@ -204,6 +228,7 @@ class _ChatPageState extends State<ChatPage> {
                 child: ChatInputBar(
                   onSend: _sendMessage,
                   isSending: _isLoading,
+                  isArabic: _isArabic,
                 ),
               ),
             ),

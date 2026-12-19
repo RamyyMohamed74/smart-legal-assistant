@@ -30,7 +30,7 @@ Widget _wrapWithApp(Widget child) {
 }
 
 void main() {
-  group('Chat API models', () {
+  group('Chat API models and directionality', () {
     test('ChatRequest serializes matching backend API contract', () {
       const request = ChatRequest(
         conversationId: null,
@@ -54,29 +54,104 @@ void main() {
       expect(response.conversationId, '456');
       expect(response.reply, 'Here is your draft.');
     });
+
+    test('resolveTextDirection detects RTL for Arabic and LTR for English', () {
+      expect(
+        resolveTextDirection('صياغة صحيفة دعوى إخلال بعقد'),
+        TextDirection.rtl,
+      );
+      expect(
+        resolveTextDirection('Draft a breach of contract claim'),
+        TextDirection.ltr,
+      );
+      expect(
+        resolveTextDirection('صحيفة دعوى Statement of Claim'),
+        TextDirection.rtl,
+      );
+      expect(
+        resolveTextDirection('12345', fallback: TextDirection.rtl),
+        TextDirection.rtl,
+      );
+    });
   });
 
   group('ChatPage widget behavior', () {
-    testWidgets('shows Statement of Claim empty state and suggested prompts',
+    testWidgets('shows Arabic empty state by default and switches to English',
         (tester) async {
       await tester.pumpWidget(_wrapWithApp(const ChatPage()));
+
+      expect(find.text('مساعد صياغة صحيفة الدعوى'), findsOneWidget);
+      expect(find.text('صياغة دعوى إخلال بعقد'), findsOneWidget);
+
+      await tester.tap(find.text('EN'));
+      await tester.pumpAndSettle();
 
       expect(find.text('Statement of Claim Assistant'), findsOneWidget);
       expect(find.text('Draft a breach of contract claim'), findsOneWidget);
     });
 
-    testWidgets('sends message, displays loading state, and renders AI reply',
+    testWidgets(
+        'renders Arabic user and assistant messages with RTL directionality',
+        (tester) async {
+      final repo = MockChatRepository(
+        responseDelay: const Duration(milliseconds: 10),
+      );
+
+      await tester.pumpWidget(_wrapWithApp(ChatPage(repository: repo)));
+
+      const userPrompt = 'عاوز أعمل صياغة دعوى إخلال بعقد إيجار';
+      await tester.enterText(find.byType(TextField), userPrompt);
+      await tester.pump();
+
+      final inputField = tester.widget<TextField>(find.byType(TextField));
+      expect(inputField.textDirection, TextDirection.rtl);
+
+      await tester.tap(find.byTooltip('إرسال الرسالة'));
+      await tester.pump();
+
+      expect(find.byType(ChatLoadingBubble), findsOneWidget);
+
+      final userText = tester.widget<SelectableText>(
+        find.ancestor(
+          of: find.text(userPrompt),
+          matching: find.byType(SelectableText),
+        ),
+      );
+      expect(userText.textDirection, TextDirection.rtl);
+      expect(userText.textAlign, TextAlign.right);
+
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ChatLoadingBubble), findsNothing);
+      final assistantFinder = find.ancestor(
+        of: find.textContaining('صحيفة دعوى (مسودة مبدئية)'),
+        matching: find.byType(SelectableText),
+      );
+      expect(assistantFinder, findsOneWidget);
+      final assistantText = tester.widget<SelectableText>(assistantFinder);
+      expect(assistantText.textDirection, TextDirection.rtl);
+      expect(assistantText.textAlign, TextAlign.right);
+    });
+
+    testWidgets(
+        'sends English message with LTR direction, shows loading, and renders reply',
         (tester) async {
       final completer = Completer<ChatResponse>();
       final repo = _ControlledChatRepository((_) => completer.future);
 
-      await tester.pumpWidget(_wrapWithApp(ChatPage(repository: repo)));
+      await tester.pumpWidget(
+        _wrapWithApp(ChatPage(repository: repo, initialIsArabic: false)),
+      );
 
       await tester.enterText(
         find.byType(TextField),
         'Draft a breach of contract claim',
       );
       await tester.pump();
+
+      final inputField = tester.widget<TextField>(find.byType(TextField));
+      expect(inputField.textDirection, TextDirection.ltr);
+
       await tester.tap(find.byTooltip('Send message'));
       await tester.pump();
 
@@ -92,11 +167,18 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(ChatLoadingBubble), findsNothing);
-      expect(find.text('Mock Statement of Claim draft ready.'), findsOneWidget);
+      final replyText = tester.widget<SelectableText>(
+        find.ancestor(
+          of: find.text('Mock Statement of Claim draft ready.'),
+          matching: find.byType(SelectableText),
+        ),
+      );
+      expect(replyText.textDirection, TextDirection.ltr);
+      expect(replyText.textAlign, TextAlign.left);
       expect(repo.capturedRequests.single.conversationId, isNull);
     });
 
-    testWidgets('shows error banner on failure and succeeds on Retry',
+    testWidgets('shows Arabic error banner on failure and succeeds on Retry',
         (tester) async {
       var attempt = 0;
       final repo = _ControlledChatRepository((request) async {
@@ -104,31 +186,28 @@ void main() {
         if (attempt == 1) {
           throw const ChatException(
             statusCode: 503,
-            message: 'Service temporarily unavailable.',
+            message: 'تعذر الاتصال بالمساعد القانوني.',
           );
         }
         return const ChatResponse(
           conversationId: 'conv-2',
-          reply: 'Recovered Statement of Claim response.',
+          reply: 'تم استرجاع المسودة بنجاح.',
         );
       });
 
       await tester.pumpWidget(_wrapWithApp(ChatPage(repository: repo)));
 
-      await tester.tap(find.text('Draft a breach of contract claim'));
+      await tester.tap(find.text('صياغة دعوى إخلال بعقد'));
       await tester.pumpAndSettle();
 
       expect(find.byType(ChatErrorBanner), findsOneWidget);
-      expect(find.text('Service temporarily unavailable.'), findsOneWidget);
+      expect(find.text('تعذر الاتصال بالمساعد القانوني.'), findsOneWidget);
 
-      await tester.tap(find.text('Retry'));
+      await tester.tap(find.text('إعادة المحاولة'));
       await tester.pumpAndSettle();
 
       expect(find.byType(ChatErrorBanner), findsNothing);
-      expect(
-        find.text('Recovered Statement of Claim response.'),
-        findsOneWidget,
-      );
+      expect(find.text('تم استرجاع المسودة بنجاح.'), findsOneWidget);
       expect(repo.capturedRequests.length, 2);
     });
 
@@ -141,11 +220,11 @@ void main() {
 
       await tester.enterText(find.byType(TextField), '   ');
       await tester.pump();
-      await tester.tap(find.byTooltip('Send message'));
+      await tester.tap(find.byTooltip('إرسال الرسالة'));
       await tester.pump();
 
       expect(repo.capturedRequests, isEmpty);
-      expect(find.text('Statement of Claim Assistant'), findsOneWidget);
+      expect(find.text('مساعد صياغة صحيفة الدعوى'), findsOneWidget);
     });
   });
 }

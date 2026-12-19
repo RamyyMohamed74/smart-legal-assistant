@@ -1,7 +1,33 @@
+import 'package:flutter/material.dart';
+
 /// Represents who sent a message in the chat conversation.
 enum ChatRole {
   user,
   assistant,
+}
+
+final RegExp _arabicCharRegex = RegExp(r'[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]');
+final RegExp _latinCharRegex = RegExp(r'[A-Za-z]');
+
+/// Returns `true` if [text] contains any Arabic script characters.
+bool containsArabicText(String text) => _arabicCharRegex.hasMatch(text);
+
+/// Resolves [TextDirection.rtl] or [TextDirection.ltr] from the first strong
+/// directional character in [text], falling back to [fallback].
+TextDirection resolveTextDirection(
+  String text, {
+  TextDirection fallback = TextDirection.ltr,
+}) {
+  for (var i = 0; i < text.length; i++) {
+    final char = text[i];
+    if (_arabicCharRegex.hasMatch(char)) {
+      return TextDirection.rtl;
+    }
+    if (_latinCharRegex.hasMatch(char)) {
+      return TextDirection.ltr;
+    }
+  }
+  return containsArabicText(text) ? TextDirection.rtl : fallback;
 }
 
 /// Immutable chat message displayed in the Statement of Claim chat UI.
