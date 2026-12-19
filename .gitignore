@@ -1,0 +1,51 @@
+
+# Operating System
+.DS_Store
+Thumbs.db
+
+# Visual Studio / VS Code
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+coverage/
+
+# ASP.NET Core / .NET
+bin/
+obj/
+TestResults/
+*.userosscache
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Secrets and environment files
+.env
+.env.*
+!.env.example
+appsettings.Development.json
+**/secrets.json
+
+# Temporary files
+*.tmp
+*.log
+
+# Local database and uploaded files
+app.db
+app.db-shm
+app.db-wal
+backend/Storage/
