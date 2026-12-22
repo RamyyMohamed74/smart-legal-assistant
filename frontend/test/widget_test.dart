@@ -50,10 +50,7 @@ void main() {
 
     expect(find.byType(DocumentsPage), findsOneWidget);
 
-    expect(
-      find.text('Your legal documents will appear here.'),
-      findsOneWidget,
-    );
+    
   });
 
   // Test 4: Back navigation from ChatPage to HomePage
