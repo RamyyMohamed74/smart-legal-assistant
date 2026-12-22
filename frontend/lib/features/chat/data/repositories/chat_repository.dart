@@ -1,3 +1,8 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:http/http.dart' as http;
 import '../models/chat_message.dart';
 
 /// Abstraction for sending Statement of Claim chat messages to the backend or a mock.
@@ -169,5 +174,97 @@ class MockChatRepository implements ChatRepository {
         '• Who is bringing the claim and against whom?\n'
         '• What happened and on what dates?\n'
         '• What specific outcome or compensation are you seeking?';
+  }
+}
+/// Real HTTP implementation of [ChatRepository] aligned with docs/CHAT_API_CONTRACT.md
+class ApiChatRepository implements ChatRepository {
+  ApiChatRepository({
+    required this.baseUrl,
+    http.Client? client,
+    this.timeout = const Duration(seconds: 30),
+  }) : _client = client ?? http.Client();
+
+  /// Example: 'http://127.0.0.1:8000' (Web/Desktop) or 'http://10.0.2.2:8000' (Android Emulator)
+  final String baseUrl;
+  final http.Client _client;
+  final Duration timeout;
+
+  @override
+  Future<ChatResponse> sendMessage(ChatRequest request) async {
+    final cleanBase = baseUrl.endsWith('/')
+        ? baseUrl.substring(0, baseUrl.length - 1)
+        : baseUrl;
+    final uri = Uri.parse('$cleanBase/api/chat/messages');
+
+    try {
+      final response = await _client
+          .post(
+            uri,
+            headers: const {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+            },
+            body: jsonEncode({
+              'conversationId': request.conversationId,
+              'message': request.message.trim(),
+              'contextType': 'statement_of_claim',
+            }),
+          )
+          .timeout(timeout);
+
+      final Map<String, dynamic> data = _tryDecodeJson(response.body);
+
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        final conversationId = data['conversationId']?.toString() ?? '';
+        final reply = data['reply']?.toString() ?? '';
+
+        if (reply.isEmpty) {
+          throw const ChatException(
+            statusCode: 500,
+            message: 'Received an empty response from the AI service.',
+          );
+        }
+
+        return ChatResponse(
+          conversationId: conversationId,
+          reply: reply,
+        );
+      }
+
+      // Error response (4xx / 5xx)
+      final errorMessage = data['message']?.toString() ??
+          'Unable to reach the AI legal service. Please try again.';
+      throw ChatException(
+        statusCode: response.statusCode,
+        message: errorMessage,
+      );
+    } on TimeoutException {
+      throw const ChatException(
+        statusCode: 504,
+        message: 'The request timed out. Please try again.',
+      );
+    } on SocketException {
+      throw const ChatException(
+        statusCode: 503,
+        message: 'No internet connection or backend server is unreachable.',
+      );
+    } on ChatException {
+      rethrow;
+    } catch (e) {
+      throw ChatException(
+        statusCode: 500,
+        message: 'Unexpected error: $e',
+      );
+    }
+  }
+
+  Map<String, dynamic> _tryDecodeJson(String body) {
+    try {
+      final decoded = jsonDecode(body);
+      if (decoded is Map<String, dynamic>) {
+        return decoded;
+      }
+    } catch (_) {}
+    return const {};
   }
 }

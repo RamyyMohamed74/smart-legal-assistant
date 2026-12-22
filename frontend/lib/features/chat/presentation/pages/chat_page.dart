@@ -25,8 +25,13 @@ class ChatPage extends StatefulWidget {
 }
 
 class _ChatPageState extends State<ChatPage> {
-  late final ChatRepository _repository =
-      widget.repository ?? MockChatRepository();
+  late final ChatRepository _repository = widget.repository ??
+      ApiChatRepository(
+        baseUrl: const String.fromEnvironment(
+          'API_BASE_URL',
+          defaultValue: 'http://10.0.2.2:8000',
+        ),
+      );
   final ScrollController _scrollController = ScrollController();
 
   final List<ChatMessage> _messages = [];
